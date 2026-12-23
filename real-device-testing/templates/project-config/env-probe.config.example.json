@@ -1,0 +1,43 @@
+{
+  "note": "复制为项目外受 .gitignore 忽略的本地文件（如 .local/env-probe.config.json），按实际内网测试服修改占位地址后传给环境探针。",
+  "allowedHosts": [
+    "*.example.local"
+  ],
+  "probes": [
+    {
+      "id": "main_gateway_health",
+      "name": "主网关连通性",
+      "url": "http://staging-api.example.local/health",
+      "method": "GET",
+      "expectStatus": [200, 204],
+      "timeoutMs": 3000
+    },
+    {
+      "id": "search_index_ready",
+      "name": "测试环境搜索索引非空检查",
+      "url": "http://staging-api.example.local/v1/search/query",
+      "method": "POST",
+      "body": { "keyword": "", "page": 1, "pageSize": 5 },
+      "expectStatus": [200],
+      "expectNonEmptyArrayPath": "data.items",
+      "timeoutMs": 3000
+    },
+    {
+      "id": "cdn_tls_strict_check",
+      "name": "测试 CDN TLS 证书严格校验（提前发现域名不匹配）",
+      "url": "https://staging-cdn.example.local/ping",
+      "method": "HEAD",
+      "expectStatus": [200, 403, 404],
+      "timeoutMs": 3000
+    },
+    {
+      "id": "config_schema_integrity",
+      "name": "关键配置接口表结构完整性检查",
+      "url": "http://staging-api.example.local/v1/system/config",
+      "method": "GET",
+      "expectStatus": [200, 401],
+      "forbidBodyContains": ["does not exist", "missing table"],
+      "timeoutMs": 3000
+    }
+  ]
+}

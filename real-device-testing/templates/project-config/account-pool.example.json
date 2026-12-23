@@ -1,0 +1,40 @@
+{
+  "note": "纯占位示例：真实测试账号池请放在仓库外受保护路径（支持本 JSON 格式或标准 jsonl / jsonl.gz 数据快照），严禁提交真实账号到 Git！",
+  "accounts": [
+    {
+      "id": "demo_buyer_1",
+      "phone": "16000000001",
+      "roles": ["buyer", "member"],
+      "tags": ["rich_balance", "verified"],
+      "smsCode": "123456"
+    },
+    {
+      "id": "demo_buyer_2",
+      "phone": "16000000002",
+      "roles": ["buyer", "member"],
+      "tags": ["rich_balance", "verified"],
+      "smsCode": "123456"
+    },
+    {
+      "id": "demo_seller_1",
+      "phone": "16000000011",
+      "roles": ["seller", "merchant"],
+      "tags": ["verified"],
+      "smsCode": "123456"
+    },
+    {
+      "id": "demo_seller_2",
+      "phone": "16000000012",
+      "roles": ["seller", "merchant"],
+      "tags": ["zero_balance"],
+      "smsCode": "123456"
+    },
+    {
+      "id": "demo_guest_1",
+      "phone": "16000000021",
+      "roles": ["general"],
+      "tags": ["clean_user"],
+      "smsCode": "123456"
+    }
+  ]
+}
