@@ -1,0 +1,8 @@
+---
+description: HarmonyOS L1-L4 layered verification rules (single source of truth in AGENTS.md)
+alwaysApply: true
+---
+
+请完整遵循项目根目录的 `AGENTS.md` 中的 HarmonyOS 开发与四层验证规范（L1/L2/L3/L4 路由、7 条红线、5 档身份自举策略与可测试性契约）。
+
+执行验证或视觉走查时，请查阅项目内 `.agents/skills/hmos-layered-verify/SKILL.md`、`.agents/skills/hmos-visual-audit/SKILL.md` 及 `docs/verification/`，并优先调用已挂载的 `hmos-verify-broker` MCP 工具。

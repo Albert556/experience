@@ -85,4 +85,5 @@
 - 可测试性代码规约：`docs/verification/testability-spec.md`
 - 防重复与熔断手册：`docs/verification/ambiguity-and-anti-flail.md`
 - Token 降本与并发实操：`docs/verification/token-and-concurrency-playbook.md`
-- 专项执行 Skill：`.agents/skills/hmos-layered-verify/`、`.agents/skills/hmos-visual-audit/`
+- 多 Agent 接入与优化手册：`docs/verification/multi-agent-integration.md`
+- 专项执行 Skill：`.agents/skills/hmos-layered-verify/`、`.agents/skills/hmos-visual-audit/`（或当前 Agent 对应技能/插件目录）

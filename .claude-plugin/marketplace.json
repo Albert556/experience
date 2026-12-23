@@ -1,0 +1,17 @@
+{
+  "name": "experience-kit-marketplace",
+  "owner": {
+    "name": "Albert556"
+  },
+  "metadata": {
+    "description": "Portable engineering kits, skills, subagents, hooks, and MCP servers for multi-agent workflows.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "hmos-verify-kit",
+      "source": "./real-device-testing",
+      "description": "HarmonyOS L1-L4 layered verification kit: skills, short-lived verifier subagent, safety hooks, and hmos-verify-broker MCP server."
+    }
+  ]
+}

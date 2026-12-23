@@ -1,0 +1,13 @@
+{
+  "name": "hmos-verify-kit",
+  "displayName": "HarmonyOS Verification Kit",
+  "version": "1.1.0",
+  "description": "HarmonyOS L1-L4 layered verification skills, short-lived verifier subagent, safety hooks, and hmos-verify-broker MCP server.",
+  "author": "Albert556",
+  "repository": "https://github.com/Albert556/experience",
+  "suggestedPrompts": [
+    "对当前改动运行分层验证（先环境探针与增量去重，再 L1/L2/L3）",
+    "用模拟器批量截深浅色和空错态并拼图做低 Token 视觉走查",
+    "检查 release HAP 是否彻底剥离 DebugTestHarness 并更新验证账本"
+  ]
+}

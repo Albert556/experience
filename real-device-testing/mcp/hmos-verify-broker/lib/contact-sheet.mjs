@@ -110,6 +110,6 @@ export function makeContactSheet({
   const info = JSON.parse(stdout.trim());
   return {
     ...info,
-    recommendedReadMode: '请使用 read_file 读取 outputPath 并设置 ImageOptions: { MediaResolution: "medium" }（纯结构检查可用 "low"）；仅发现局部疑难缺陷时再单独以 "high" 查看对应原图。'
+    recommendedReadMode: '请使用当前 Agent 的图片读取工具查看 outputPath（支持分辨率参数时优先选 medium，纯结构核对可用 low，如 Antigravity 的 read_file + MediaResolution="medium"）；仅发现局部疑难缺陷时再单独高清查看对应原图。'
   };
 }

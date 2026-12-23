@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "hmos-verify-broker": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp/hmos-verify-broker/server.mjs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "hmos-verify-kit",
+  "displayName": "HarmonyOS Verification Kit",
+  "version": "1.1.0",
+  "description": "HarmonyOS L1-L4 layered verification skills, subagent, safety hooks, and hmos-verify-broker MCP server.",
+  "author": {
+    "name": "Albert556"
+  },
+  "repository": "https://github.com/Albert556/experience"
+}

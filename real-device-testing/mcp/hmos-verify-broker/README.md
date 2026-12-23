@@ -19,11 +19,11 @@
 ## 运行测试
 
 ```bash
-node --test /Users/albert/Documents/experience/real-device-testing/mcp/hmos-verify-broker/server.test.mjs
+node --test ./server.test.mjs
 ```
 
-## 适用边界与接入方式
+## 适用边界与多 Agent 接入方式
 
-- **何时需要**：多 Agent 并行开发（Swarm）、高频视觉走查或多模块增量回归时，建议启用本 MCP，避免每次会话手写设备锁/账号分配/拼图脚本。单人轻量项目可通过 `bootstrap-project.mjs --no-mcp` 跳过，仅使用规则与 Skill。
-- **项目级自动挂载**：通过 `scripts/bootstrap-project.mjs` 将 `.agents/plugins/hmos-verify-broker/` 注入新项目。
-- **全局共享挂载**：将配置加入 `~/.gemini/config/mcp_config.json`，并通过 `HMOS_BROKER_STATE_DIR` 让所有项目的 Agent 共享同一把设备锁与账号锁。
+- **何时需要**：多 Agent 并行开发（含 Antigravity / Claude Code / Codex / Grok Build 跨工具协同）、高频视觉走查或多模块增量回归时，建议启用本 MCP；单人轻量项目可通过 `--no-mcp` 跳过，仅使用规则与 Skill。
+- **本机全局一键接入（跨 Agent 共享同一把设备/凭证锁）**：运行 `node ../../scripts/install-agent.mjs --agents antigravity,claude,codex,grok`，所有 Agent 自动共享 `HMOS_BROKER_STATE_DIR=~/.cache/hmos-verify-broker`。
+- **项目级注入**：运行 `node ../../scripts/bootstrap-project.mjs --target <项目根目录> --agents antigravity,claude,codex,grok`。

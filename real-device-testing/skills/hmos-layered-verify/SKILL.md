@@ -11,7 +11,9 @@ description: >-
 
 # HarmonyOS 分层验证标准执行流程（L1 / L2 / L3 / L4）
 
-将任何验证需求路由到最低成本载体，避免把接口联调与常规 UI 回归压成低效的单机手点循环。本 Skill 同时兼容启用 `hmos-verify-broker` MCP 与零 MCP 轻量模式。
+将任何验证需求路由到最低成本载体，避免把接口联调与常规 UI 回归压成低效的单机手点循环。本 Skill 同时兼容 **Antigravity、Claude Code、Codex、Grok Build、Cursor** 等多 Agent 宿主，并兼容启用 `hmos-verify-broker` MCP（部分宿主显示为 `mcp__hmos-verify-broker__<tool>` 或 `hmos-verify-broker__<tool>`）与零 MCP 轻量模式。
+
+> **模型与子会话提示**：执行确定性测试脚本与收集日志时，优先委派给轻量子代理（如已安装的 `hmos-verifier`），将单次设备验证隔离在 ≤50 轮短会话内。
 
 ## 执行前红线
 

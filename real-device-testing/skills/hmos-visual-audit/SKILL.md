@@ -37,12 +37,12 @@ description: >-
 - 零 MCP 模式时：用本机 Python Pillow 脚本将 4～6 张图等比缩放到 420px 宽并拼接为带标题的 2×2 或 3×2 网格 PNG。
 
 ### 4. 分级审图与核对清单
-用 `read_file` 读取拼图（设置 `ImageOptions: { MediaResolution: "medium" }`；纯结构核对可用 `"low"`），一次核查：
+使用当前 Agent 的多模态图片读取工具审查拼图（若工具支持分辨率控制，如 Antigravity 的 `read_file` 配 `ImageOptions: { MediaResolution: "medium" }` 或 `"low"`，优先用中等/低分辨率；Claude Code 用 `Read` 读取单张拼图；Codex / Grok Build 直接载入单张拼图），一次核查：
 - 沉浸式状态栏融合与前景色对比度、底部导航条穿透与可点击热区防遮挡。
 - 深浅色双模式语义色板一致，无硬编码白底/黑字断层。
 - 软键盘弹出时输入区与主操作条可见，无大块异常留白或裁切。
 - 长文本换行/滚动合理、图片宽高比无拉伸、按钮文案无溢出截断。
-- **仅对拼图中发现疑似细微对齐问题的单张原图**，再单独以 `MediaResolution: "high"` 复核。
+- **仅对拼图中发现疑似细微对齐问题的单张原图**，再单独以高分辨率（如 `MediaResolution: "high"`）复核。
 
 ### 5. 批量修复与复验
 汇总本批所有视觉问题一次改完 → 优先用 `devecocli run --apply`（或样式热重载 `--hotreload-apply`）热更 → 仅重抓受改动页面重新拼图复验 → 记录账本并清理 `/tmp/hmos_visual_audit_*`。
