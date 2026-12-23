@@ -160,6 +160,67 @@ test('AccountPool leases disjoint accounts atomically from jsonl.gz and rolls ba
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('AccountPool supports generic non-phone credentials (token/password/cookie/guest) without hardcoded OTP', () => {
+  const dir = makeTempDir('hmos-credpool-');
+  const poolPath = path.join(dir, 'auth-sessions.json');
+  fs.writeFileSync(
+    poolPath,
+    JSON.stringify({
+      sessions: [
+        {
+          id: 'oauth_user_1',
+          credentialType: 'token',
+          identifier: 'alice@example.com',
+          roles: ['member'],
+          credentials: { accessToken: 'tok_secret_abc', refreshToken: 'ref_xyz' }
+        },
+        {
+          id: 'admin_pwd_1',
+          credentialType: 'password',
+          username: 'ops_admin',
+          password: 'demo-password',
+          roles: ['admin']
+        },
+        {
+          id: 'guest_1',
+          credentialType: 'guest',
+          roles: ['guest']
+        }
+      ]
+    }),
+    'utf8'
+  );
+
+  const pool = new AccountPool({ stateDir: dir });
+
+  // Masked by default
+  const masked = pool.acquire({ sourcePath: poolPath, roles: ['member', 'admin'], owner: 'w1' });
+  assert.equal(masked.acquired, true);
+  assert.equal(masked.accounts[0].credentialType, 'token');
+  assert.equal(masked.accounts[0].maskedIdentifier, 'al***@example.com');
+  assert.equal(masked.accounts[0].credentials, undefined);
+  assert.equal(masked.accounts[1].credentialType, 'password');
+  assert.equal(masked.accounts[1].maskedIdentifier, 'op****in');
+  assert.equal(masked.accounts[1].credentials, undefined);
+
+  // Release and acquire with includeSecrets=true
+  pool.release({ leaseGroupId: masked.leaseGroupId });
+  const raw = pool.acquire({ sourcePath: poolPath, roles: ['member', 'guest'], owner: 'w2', includeSecrets: true });
+  assert.equal(raw.acquired, true);
+  assert.equal(raw.accounts[0].credentials.accessToken, 'tok_secret_abc');
+  assert.equal(raw.accounts[0].smsCode, undefined); // never injects hardcoded 123456
+  assert.equal(raw.accounts[1].credentialType, 'guest');
+  assert.equal(raw.accounts[1].smsCode, undefined);
+
+  // Shortage returns fallbackAdvice
+  const shortage = pool.acquire({ sourcePath: poolPath, roles: ['member'], owner: 'w3' });
+  assert.equal(shortage.acquired, false);
+  assert.ok(shortage.fallbackAdvice.includes('动态注册'));
+
+  pool.release({ leaseGroupId: raw.leaseGroupId });
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('ContactSheet stitches sample PNGs into a reduced grid image', () => {
   const dir = makeTempDir('hmos-sheet-');
   const imgs = [path.join(dir, 'a.png'), path.join(dir, 'b.png'), path.join(dir, 'c.png'), path.join(dir, 'd.png')];

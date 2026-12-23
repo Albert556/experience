@@ -116,24 +116,28 @@ const TOOLS = [
   },
   {
     name: 'account_lease_acquire',
-    description: '从测试账号池（支持标准 JSON 或任意 jsonl/jsonl.gz 测试数据快照）原子化互斥租用一组互不冲突的多角色测试账号，支持 L2/L3/L4 多 Agent 并发运行不串数据。',
+    description: '【可选工具：仅在使用静态测试账号/会话池时需要；无账号 App 或支持动态注册临时账号的项目可直接跳过】从本地测试凭证文件（.json / .jsonl / .jsonl.gz）原子化互斥租用一组互不冲突的测试身份（支持 token / password / otp / cookie / guest 任意凭证类型），防止多 Agent 并发串数据。',
     inputSchema: {
       type: 'object',
       properties: {
         sourcePath: {
           type: 'string',
-          description: '测试账号池文件绝对路径（.json / .jsonl / .jsonl.gz）。'
+          description: '本地测试凭证/会话池文件绝对路径（.json / .jsonl / .jsonl.gz，必须位于仓库外或受 .gitignore 忽略）。'
         },
         roles: {
           type: 'array',
           items: { type: 'string' },
-          description: '本次测试所需的角色列表（如 ["buyer", "seller"] 或 ["general", "general"]）。'
+          description: '本次测试所需的角色或标签列表（如 ["member", "admin"]、["buyer", "seller"] 或 ["general"]）。'
         },
         owner: { type: 'string', description: '租用方标识。' },
         ttlSeconds: { type: 'integer', minimum: 30, maximum: 1800, description: '租约时长（秒），默认 300。' },
+        includeSecrets: {
+          type: 'boolean',
+          description: '是否返回明文凭据（identifier 与 credentials，如 accessToken/password/otpCode/cookie）供自动化运行时注入；默认 false 仅返回脱敏标识。'
+        },
         includeRawPhone: {
           type: 'boolean',
-          description: '是否返回明文手机号供自动化运行时注入（默认 false 仅返回脱敏号；若开启严禁写入源码或文档）。'
+          description: '向后兼容别名，等价于 includeSecrets。'
         }
       },
       required: ['sourcePath'],

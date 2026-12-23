@@ -17,7 +17,9 @@ import { execFileSync } from 'node:child_process';
 const DEFAULT_FORBIDDEN_MARKERS = [
   'DebugTestHarness',
   'debug_skip_privacy',
+  'debug_auth_token',
   'debug_auth_account',
+  'debug_seed_state',
   'debug_route',
   'debug_server',
   'VERIFY_STATE',

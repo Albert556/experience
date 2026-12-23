@@ -13,10 +13,10 @@ export class UiAnchorIds {
   static readonly PRIVACY_BTN_AGREE: string = 'app_startup_privacy_btn_agree';
   static readonly PRIVACY_BTN_DISAGREE: string = 'app_startup_privacy_btn_disagree';
 
-  // 登录页
-  static readonly LOGIN_INPUT_PHONE: string = 'app_auth_login_input_phone';
-  static readonly LOGIN_BTN_GET_CODE: string = 'app_auth_login_btn_get_code';
-  static readonly LOGIN_INPUT_CODE: string = 'app_auth_login_input_code';
+  // 登录页（按项目实际鉴权形态裁剪；无账号 App 可直接删除本段）
+  static readonly LOGIN_INPUT_ACCOUNT: string = 'app_auth_login_input_account';
+  static readonly LOGIN_INPUT_CREDENTIAL: string = 'app_auth_login_input_credential';
+  static readonly LOGIN_BTN_AUX_ACTION: string = 'app_auth_login_btn_aux_action';
   static readonly LOGIN_BTN_SUBMIT: string = 'app_auth_login_btn_submit';
 
   // 首页与通用导航

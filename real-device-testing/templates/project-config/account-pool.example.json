@@ -1,40 +1,45 @@
 {
-  "note": "纯占位示例：真实测试账号池请放在仓库外受保护路径（支持本 JSON 格式或标准 jsonl / jsonl.gz 数据快照），严禁提交真实账号到 Git！",
+  "note": "纯占位示例（可选）：仅在项目采用静态测试凭证/会话池时需要；无账号 App 或支持测试服动态注册临时账号的项目可直接跳过。真实文件必须放在仓库外或 .gitignore 忽略路径（如 .local/auth-sessions.json），严禁提交真实凭证到 Git！",
   "accounts": [
     {
-      "id": "demo_buyer_1",
-      "phone": "16000000001",
-      "roles": ["buyer", "member"],
-      "tags": ["rich_balance", "verified"],
-      "smsCode": "123456"
+      "id": "demo_oauth_member_1",
+      "credentialType": "token",
+      "identifier": "alice@example.local",
+      "roles": ["member"],
+      "tags": ["oauth_or_huawei_id"],
+      "credentials": {
+        "accessToken": "<REPLACE_WITH_LOCAL_TEST_TOKEN>",
+        "refreshToken": "<REPLACE_WITH_LOCAL_REFRESH_TOKEN>"
+      }
     },
     {
-      "id": "demo_buyer_2",
-      "phone": "16000000002",
-      "roles": ["buyer", "member"],
-      "tags": ["rich_balance", "verified"],
-      "smsCode": "123456"
-    },
-    {
-      "id": "demo_seller_1",
-      "phone": "16000000011",
-      "roles": ["seller", "merchant"],
+      "id": "demo_pwd_admin_1",
+      "credentialType": "password",
+      "identifier": "qa_admin@example.local",
+      "roles": ["admin"],
       "tags": ["verified"],
-      "smsCode": "123456"
+      "credentials": {
+        "username": "qa_admin@example.local",
+        "password": "<REPLACE_WITH_LOCAL_TEST_PASSWORD>"
+      }
     },
     {
-      "id": "demo_seller_2",
-      "phone": "16000000012",
-      "roles": ["seller", "merchant"],
-      "tags": ["zero_balance"],
-      "smsCode": "123456"
+      "id": "demo_otp_user_1",
+      "credentialType": "otp",
+      "identifier": "16000000001",
+      "phone": "16000000001",
+      "roles": ["general"],
+      "tags": ["staging_otp_enabled"],
+      "credentials": {
+        "otpCode": "<ONLY_IF_STAGING_SUPPORTS_TEST_OTP>"
+      }
     },
     {
       "id": "demo_guest_1",
-      "phone": "16000000021",
-      "roles": ["general"],
-      "tags": ["clean_user"],
-      "smsCode": "123456"
+      "credentialType": "guest",
+      "identifier": "guest_slot_1",
+      "roles": ["guest"],
+      "tags": ["anonymous"]
     }
   ]
 }

@@ -7,6 +7,8 @@ import crypto from 'node:crypto';
 export const DEFAULT_ACCOUNT_TTL_SECONDS = 300;
 export const MAX_ACCOUNT_TTL_SECONDS = 1800;
 
+const VALID_CREDENTIAL_TYPES = new Set(['token', 'password', 'otp', 'cookie', 'guest', 'custom']);
+
 function ensureDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
 }
@@ -17,6 +19,7 @@ function sanitizeKey(raw) {
 
 export function maskPhone(phone) {
   const s = String(phone || '');
+  if (!s) return '';
   if (/^\d{11}$/.test(s)) {
     return `${s.slice(0, 3)}****${s.slice(7)}`;
   }
@@ -24,14 +27,98 @@ export function maskPhone(phone) {
   return `${s.slice(0, 2)}****${s.slice(-2)}`;
 }
 
+export function maskIdentifier(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '****';
+  if (/^\d{11}$/.test(s)) {
+    return maskPhone(s);
+  }
+  const atIdx = s.indexOf('@');
+  if (atIdx > 0 && atIdx < s.length - 1) {
+    const local = s.slice(0, atIdx);
+    const domain = s.slice(atIdx + 1);
+    const visible = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2);
+    return `${visible}***@${domain}`;
+  }
+  if (s.length <= 4) return '****';
+  if (s.length <= 8) return `${s.slice(0, 2)}****`;
+  return `${s.slice(0, 2)}****${s.slice(-2)}`;
+}
+
+function inferCredentialType(raw, creds) {
+  const declared = String(raw.credentialType || raw.authType || raw.type || '').trim().toLowerCase();
+  if (declared && VALID_CREDENTIAL_TYPES.has(declared)) {
+    return declared;
+  }
+  if (creds.accessToken || creds.refreshToken) return 'token';
+  if (creds.password) return 'password';
+  if (creds.cookie) return 'cookie';
+  if (creds.otpCode || raw.phone || raw.mobile || raw.phoneNumber) return 'otp';
+  return 'guest';
+}
+
+function extractCredentials(raw) {
+  const creds = raw.credentials && typeof raw.credentials === 'object'
+    ? { ...raw.credentials }
+    : {};
+
+  if (raw.username && !creds.username) creds.username = String(raw.username);
+  if (raw.email && !creds.email) creds.email = String(raw.email);
+  if (raw.password && !creds.password) creds.password = String(raw.password);
+  const otp = raw.otpCode ?? raw.smsCode;
+  if (otp !== undefined && otp !== null && String(otp).trim() !== '' && !creds.otpCode) {
+    creds.otpCode = String(otp);
+  }
+  const accessToken = raw.accessToken ?? raw.token;
+  if (accessToken && !creds.accessToken) creds.accessToken = String(accessToken);
+  if (raw.refreshToken && !creds.refreshToken) creds.refreshToken = String(raw.refreshToken);
+  if (raw.cookie && !creds.cookie) creds.cookie = String(raw.cookie);
+  if (raw.headers && typeof raw.headers === 'object' && !creds.headers) {
+    creds.headers = raw.headers;
+  }
+  return creds;
+}
+
+function normalizeAccount(raw, idx) {
+  const phone = String(raw.phone || raw.mobile || raw.phoneNumber || '').trim();
+  const identifier = String(
+    raw.identifier || raw.email || raw.username || phone || raw.id || `acc_${idx + 1}`
+  ).trim();
+  const roles = Array.isArray(raw.roles)
+    ? raw.roles.map((r) => String(r).toLowerCase())
+    : (raw.role ? [String(raw.role).toLowerCase()] : ['general']);
+  const tags = Array.isArray(raw.tags)
+    ? raw.tags.map((t) => String(t).toLowerCase())
+    : [...roles];
+  const credentials = extractCredentials(raw);
+  const credentialType = inferCredentialType(raw, credentials);
+
+  return {
+    id: String(raw.id || identifier || `acc_${idx + 1}`),
+    credentialType,
+    identifier,
+    maskedIdentifier: maskIdentifier(identifier),
+    phone,
+    maskedPhone: phone ? maskPhone(phone) : '',
+    roles,
+    tags,
+    credentials,
+    meta: raw.meta || {}
+  };
+}
+
 export function loadAccountsFromFile(sourcePath) {
   if (!sourcePath || !fs.existsSync(sourcePath)) {
-    throw new Error(`账号池文件不存在: ${sourcePath}`);
+    throw new Error(
+      `测试凭证/账号池文件不存在: ${sourcePath}（若项目无账号、支持动态注册临时账号或走契约 Mock，可直接跳过静态账号池）`
+    );
   }
   const lower = sourcePath.toLowerCase();
   if (lower.endsWith('.json')) {
     const parsed = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
-    const list = Array.isArray(parsed) ? parsed : (parsed.accounts || []);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : (parsed.accounts || parsed.sessions || parsed.credentials || []);
     return list.map((a, idx) => normalizeAccount(a, idx));
   }
 
@@ -42,7 +129,7 @@ export function loadAccountsFromFile(sourcePath) {
     rawText = fs.readFileSync(sourcePath, 'utf8');
   }
 
-  const byPhone = new Map();
+  const byKey = new Map();
   let idx = 0;
   for (const line of rawText.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -51,42 +138,30 @@ export function loadAccountsFromFile(sourcePath) {
     try { obj = JSON.parse(trimmed); } catch { continue; }
     const data = obj.data && typeof obj.data === 'object' ? obj.data : obj;
     const phone = String(data.phone || data.mobile || data.phoneNumber || obj.phone || '').trim();
-    if (!phone) continue;
+    const dedupKey = String(
+      data.id || data.identifier || data.email || data.username || phone || obj.id || ''
+    ).trim();
+    if (!dedupKey) continue;
     const category = String(obj.category || obj.role || data.role || 'general').toLowerCase();
-    const existing = byPhone.get(phone);
+    const existing = byKey.get(dedupKey);
     if (!existing) {
-      byPhone.set(phone, normalizeAccount({
+      byKey.set(dedupKey, normalizeAccount({
+        ...data,
         id: data.id || `acc_${++idx}`,
-        phone,
-        roles: [category],
+        ...(phone ? { phone } : {}),
+        roles: Array.isArray(data.roles) ? data.roles : [category],
         tags: Array.isArray(data.tags) ? data.tags : [category],
-        nickname: data.nickname || data.name || ''
+        meta: {
+          ...(data.meta && typeof data.meta === 'object' ? data.meta : {}),
+          ...(data.nickname || data.name ? { nickname: data.nickname || data.name } : {})
+        }
       }, idx));
     } else {
       if (!existing.roles.includes(category)) existing.roles.push(category);
       if (!existing.tags.includes(category)) existing.tags.push(category);
     }
   }
-  return Array.from(byPhone.values());
-}
-
-function normalizeAccount(raw, idx) {
-  const phone = String(raw.phone || raw.mobile || '').trim();
-  const roles = Array.isArray(raw.roles)
-    ? raw.roles.map((r) => String(r).toLowerCase())
-    : (raw.role ? [String(raw.role).toLowerCase()] : ['general']);
-  const tags = Array.isArray(raw.tags)
-    ? raw.tags.map((t) => String(t).toLowerCase())
-    : [...roles];
-  return {
-    id: String(raw.id || phone || `acc_${idx + 1}`),
-    phone,
-    maskedPhone: maskPhone(phone),
-    roles,
-    tags,
-    smsCode: raw.smsCode || '123456',
-    meta: raw.meta || {}
-  };
+  return Array.from(byKey.values());
 }
 
 export class AccountPool {
@@ -123,10 +198,12 @@ export class AccountPool {
     roles = ['general'],
     owner = 'agent',
     ttlSeconds = DEFAULT_ACCOUNT_TTL_SECONDS,
+    includeSecrets = false,
     includeRawPhone = false
   } = {}) {
     ensureDir(this.leaseDir);
     const boundedTtl = Math.max(30, Math.min(Number(ttlSeconds) || DEFAULT_ACCOUNT_TTL_SECONDS, MAX_ACCOUNT_TTL_SECONDS));
+    const exposeSecrets = Boolean(includeSecrets || includeRawPhone);
     const pool = Array.isArray(accounts)
       ? accounts.map((a, i) => normalizeAccount(a, i))
       : loadAccountsFromFile(sourcePath);
@@ -154,7 +231,9 @@ export class AccountPool {
           const record = {
             leaseGroupId,
             accountId: acc.id,
-            maskedPhone: acc.maskedPhone,
+            credentialType: acc.credentialType,
+            maskedIdentifier: acc.maskedIdentifier,
+            ...(acc.maskedPhone ? { maskedPhone: acc.maskedPhone } : {}),
             roleAssigned: wanted,
             owner: String(owner || 'agent'),
             acquiredAt: now,
@@ -168,9 +247,18 @@ export class AccountPool {
             usedIds.add(acc.id);
             picked = {
               accountId: acc.id,
+              credentialType: acc.credentialType,
               roleAssigned: wanted,
-              maskedPhone: acc.maskedPhone,
-              ...(includeRawPhone ? { phone: acc.phone, smsCode: acc.smsCode } : {}),
+              maskedIdentifier: acc.maskedIdentifier,
+              ...(acc.maskedPhone ? { maskedPhone: acc.maskedPhone } : {}),
+              ...(exposeSecrets
+                ? {
+                    identifier: acc.identifier,
+                    credentials: acc.credentials,
+                    ...(acc.phone ? { phone: acc.phone } : {}),
+                    ...(acc.credentials.otpCode ? { smsCode: acc.credentials.otpCode } : {})
+                  }
+                : {}),
               roles: acc.roles,
               tags: acc.tags
             };
@@ -190,7 +278,8 @@ export class AccountPool {
             acquired: false,
             reason: 'INSUFFICIENT_FREE_ACCOUNTS',
             missingRole: wanted,
-            hint: `角色 "${wanted}" 无空闲可用账号（可能已被其他并发会话租用或账号池未涵盖该角色）。`
+            hint: `角色 "${wanted}" 无空闲可用测试凭证（可能已被其他并发会话租用，或该角色未配置）。`,
+            fallbackAdvice: '若项目无充裕静态账号池，可按身份策略改用：动态注册临时账号、人工登录导出 Token 直注，或单号命名空间隔离（[e2e-<runId>]）+ 写操作短锁。'
           };
         }
         granted.push(picked);
@@ -201,9 +290,9 @@ export class AccountPool {
         leaseGroupId,
         ttlSeconds: boundedTtl,
         accounts: granted,
-        securityNote: includeRawPhone
-          ? '已返回明文手机号供运行时注入；严禁将其写入源码、文档、提交记录或汇报原文！'
-          : '默认返回脱敏标识；需要运行时自动注入登录时传入 includeRawPhone=true，且严禁落盘进仓库。'
+        securityNote: exposeSecrets
+          ? '已返回明文测试凭据供运行时注入；严禁将其写入源码、文档、提交记录或汇报原文！'
+          : '默认返回脱敏标识；需要运行时自动注入登录/Token 时传入 includeSecrets=true（兼容旧参数 includeRawPhone），且严禁落盘进仓库。'
       };
     } catch (err) {
       for (const lf of lockedFiles) {

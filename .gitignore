@@ -34,9 +34,11 @@ build/
 coverage/
 
 # Local secrets & runtime configs (keep *.example.json)
+.local/
 .env
 .env.*
 !.env.example
 account-pool.json
+auth-sessions.json
 env-probe.config.json
 *.local.json

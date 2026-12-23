@@ -32,10 +32,16 @@ description: >-
 
 ### 2. L1 与 L2：宿主机高速闭环（不碰手机，支持无限并发）
 1. **L1 逻辑单测**：运行 `hvigorw test` 确认全部纯逻辑、边界与反例单测全绿。
-2. **L2 宿主机无头实网集成**（所有接口联调、多角色流转、序列化与错误处理优先在此完成）：
-   - 多路并发时先通过 `account_lease_acquire` 领取互斥测试账号（零 MCP 模式按任务手工分配不重叠账号），结束前务必归还。
+2. **身份与数据隔离自举（无假数据文档时不盲猜、不卡死）**：
+   先读项目认证/网络层源码确定鉴权形态，按 5 档策略择一执行（详见 `docs/verification/testability-spec.md` 第五节），**严禁硬猜测试万能验证码**：
+   - **无账号 / 纯本地 App**：跳过账号机制，直接用独立内存/临时存储隔离。
+   - **测试服支持注册或游客签发（首选）**：用例启动前按 `e2e_<runId>_<ts>` 动态创建临时账号，测完注销/清理，天然支持并发。
+   - **强风控登录（华为账号 / OAuth / 真实短信）**：优先复用人工登录 1 次后写入仓库外忽略文件（如 `.local/auth-sessions.json`）的测试 Token 直接注入；仅把登录页本身留作单条 L4 人工辅助冒烟。
+   - **有静态凭证池 / 稀缺共享号**：有凭证文件时通过 `account_lease_acquire`（支持 `token`/`password`/`otp`/`cookie`/`guest`）原子领取并在结束前归还；仅 1～2 个共享号时改用 `[e2e-<runId>]` 命名空间隔离（只断言自建实体 ID 并自清理）+ 写操作短锁。
+   - **无测试服 / 无任何可用凭证**：L2 先切本地契约 Mock / Record-Replay 闭环逻辑与序列化，结论严格标注 `MOCK_VERIFIED（待实网补验）`；若必须实网联调，一次性向负责人提出“内网快捷造号接口 / 提供 2～3 个测试凭证或 Token / 发版前人工配合真机冒烟”三选一最小诉求。
+3. **L2 宿主机无头集成**：
    - 确认统一 `AppHttpTransport` 注入了 `HostHttpBridge` 且测试白名单守卫启用（物理阻断生产域名）。
-   - 在同一测试进程内为多角色分别实例化隔离 Runtime，核对**双向最终实体事实与 `bigint` 金额/计数守恒**，并对关键请求快照核查 `null` vs `""`、枚举与精度契约。
+   - 在同一测试进程内为多角色分别实例化隔离 Runtime，核对**双向最终实体事实与关键数值守恒**，并对关键请求快照核查 `null` vs `""`、枚举与精度契约。
 
 ### 3. L3 与 L4：确定性自动化与短时租约执行
 仅当验证对象依赖 HarmonyOS 运行时（L3）或物理硬件/云端签名能力（L4）时才触碰设备：
@@ -51,9 +57,9 @@ description: >-
    - 确认物理机已解锁亮屏且在受控签名白名单内（未入白名单则立刻释放并汇报负责人）。
    - 基线包已安装时优先 `devecocli run --device <serial> --apply changes.txt` 增量热更；首次安装或改原生/`.so`/配置时执行完整 `debug` 构建安装。
    - 通过 `DebugTestHarness` DeepLink（`hdc shell aa start ... --ps debug_route ...`）2 秒直达目标页，执行 `ohosTest` / 确定性脚本，收集 `VERIFY_STATE` 与脱敏 `hilog`（仅失败用例额外抓 1 张失败瞬间截图）。
-   - **第一时间调用 `device_lease_release`（及 `account_lease_release`）归还资源！**
+   - **第一时间调用 `device_lease_release`（如租用了静态凭证池则一并 `account_lease_release`）归还资源！**
 
 ### 4. 离线分析与结果落账
 - 在不占用设备的情况下分析失败堆栈并修复代码；重复第 2～3 步直到通过。
 - 已挂载 MCP 时调用 `verify_ledger_record` 登记 `(module, layer, commitSha, status, watchedPaths, evidence)`。
-- 按实报告：`通过` / `不通过` / `ENV_BLOCKED（原因）` / `未测（原因）`。
+- 按实报告：`通过` / `不通过` / `MOCK_VERIFIED（本地契约通过，待实网补验）` / `ENV_BLOCKED（原因）` / `未测（原因）`。
